@@ -104,19 +104,19 @@
 
         game_layer {
             display-name = "game";
-// Plain QWERTY without combos; LOWER key is replaced by GAME_MOD
+// Plain QWERTY without combos; SPACE and GAME_MOD thumb keys are swapped vs BASE (SPACE on the left)
 // ------------------------------------------------------------------------------------------------------------
 // |  ESC  |  1  |  2  |  3   |  4   |  5   |                   |  6   |  7    |  8    |  9   |   0   |   BKSPC   |
 // |  TAB  |  Q  |  W  |  E   |  R   |  T   |                   |  Y   |  U    |  I    |  O   |   P   | ` |
 // | SHIFT |  A  |  S  |  D   |  F   |  G   |                   |  H   |  J    |  K    |  L   |   ;   |   '   |
 // | ALT |  Z  |  X  |  C   |  V   |  B   |  MUTE  |  | S_G_A |  N   |  M    |  ,    |  .   |   /   | SHIFT |
-//               | CTRL| ALT  | GUI  | GMOD |  SPACE |  | ENTER | RAISE| GUI   | ALT   | CTRL  |
+//               | CTRL| ALT  | GUI  | SPACE|  GMOD  |  | ENTER | RAISE| GUI   | ALT   | CTRL  |
             bindings = <
 &kp ESC &kp N1 &kp N2   &kp N3   &kp N4    &kp N5                           &kp N6 &kp N7    &kp N8    &kp N9   &kp N0   &kp BSPC
 &kp TAB   &kp Q  &kp W    &kp E    &kp R     &kp T                            &kp Y  &kp U     &kp I     &kp O    &kp P    &kp GRAVE
 &kp LSHFT   &kp A  &kp S    &kp D    &kp F     &kp G                            &kp H  &kp J     &kp K     &kp L    &kp SEMI &kp SQT
 &kp LALT &kp Z  &kp X    &kp C    &kp V     &kp B      &kp C_MUTE &kp LG(LS(A)) &kp N  &kp M     &kp COMMA &kp DOT  &kp FSLH &kp RSHFT
-                 &kp LCTRL &kp LALT &kp LGUI &mo GAME_MOD  &kp SPACE    &kp RET  &lt RAISE BSPC  &kp RGUI &kp RALT  &kp LCTRL
+                 &kp LCTRL &kp LALT &kp LGUI &kp SPACE  &mo GAME_MOD    &kp RET  &lt RAISE BSPC  &kp RGUI &kp RALT  &kp LCTRL
             >;
 
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP &inc_dec_kp LEFT RIGHT>;
@@ -217,7 +217,7 @@
 &ar TAB  &ar Q  &ar W  &ar E  &ar R  &ar T                   &ar Y  &ar U  &ar I     &ar O   &ar P    &ar GRAVE
 &none    &ar A  &ar S  &ar D  &ar F  &ar G                   &ar H  &ar J  &ar K     &ar L   &ar SEMI &ar SQT
 &none    &ar Z  &ar X  &ar C  &ar V  &ar B  &none  &none     &ar N  &ar M  &ar COMMA &ar DOT &ar FSLH &none
-         &none  &none  &none  &none  &ar SPACE               &ar RET &none &none     &none   &none
+         &none  &none  &none  &ar SPACE &none                 &ar RET &none &none     &none   &none
             >;
         };
 
