@@ -91,9 +91,13 @@ ZMK_SUBSCRIPTION(hid_status, zmk_battery_state_changed);
 ZMK_SUBSCRIPTION(hid_status, zmk_wpm_state_changed);
 #endif
 
-/* Any report from the host is a request for the current state. */
+/* A report whose first byte is 0x00 is a request for the current state. Other types (e.g. the Mac
+ * display reports handled by src/mac_info) are not. */
 static int hid_status_request_listener(const zmk_event_t *eh) {
-    schedule_send();
+    const struct raw_hid_received_event *event = as_raw_hid_received_event(eh);
+    if (event && event->length >= 1 && event->data[0] == 0x00) {
+        schedule_send();
+    }
     return ZMK_EV_EVENT_BUBBLE;
 }
 

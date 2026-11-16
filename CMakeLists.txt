@@ -8,4 +8,8 @@ endif()
 if(CONFIG_RAW_HID)
   zephyr_library_sources(src/hid_status/hid_status.c)
 endif()
+# Mac info panel receive path: needs raw HID (central only) and the display work queue.
+if(CONFIG_RAW_HID AND CONFIG_ZMK_DISPLAY)
+  zephyr_library_sources(src/mac_info/mac_info.c src/mac_info/mac_info_proto.c)
+endif()
 zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
