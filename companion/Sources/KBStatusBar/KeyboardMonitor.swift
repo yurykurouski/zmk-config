@@ -10,23 +10,71 @@ final class KeyboardMonitor: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     let layerNames = LayerNames.load()
-    private let reader = RawHIDReader()
+    private let reader: RawHIDReader
+    private let sender: DisplaySender
+    private var info = DisplayInfo()
+    private let language = LanguageMonitor()
+    private let volume = VolumeMonitor()
+    private let spotify = SpotifyMonitor()
+    private var heartbeat: Timer?
     private var tracker = LowBatteryTracker()
     /// UNUserNotificationCenter crashes without an app bundle (e.g. under `swift run`).
     private let canNotify = Bundle.main.bundleIdentifier != nil
 
     init() {
-        reader.onConnectionChange = { [weak self] _, _ in
+        let reader = RawHIDReader()
+        self.reader = reader
+        sender = DisplaySender { reader.write($0) }
+
+        reader.onConnectionChange = { [weak self] _, attached in
             guard let self else { return }
-            self.connected = self.reader.deviceCount > 0
+            self.connected = reader.deviceCount > 0
             if !self.connected { self.report = nil }
+            if attached {
+                // A (re)attached dongle knows nothing yet: send everything again.
+                self.sender.resendAll()
+                self.spotify.refreshNow()
+            }
         }
         reader.onReport = { [weak self] in self?.handle($0) }
         errorMessage = reader.start()
+        startDisplayFeeds()
 
         if canNotify {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         }
+    }
+
+    /// Feeds the dongle's info panel: language, volume and Spotify changes go out immediately, and a
+    /// heartbeat every 5 s keeps the panel from timing out on the dongle.
+    private func startDisplayFeeds() {
+        language.onChange = { [weak self] code in self?.updateInfo { $0.language = code } }
+        volume.onChange = { [weak self] state in
+            self?.updateInfo {
+                $0.volume = state.volume
+                $0.muted = state.muted
+                $0.volumeAvailable = state.available
+            }
+        }
+        spotify.onChange = { [weak self] track in
+            self?.updateInfo {
+                $0.trackValid = track != nil
+                $0.playing = track?.playing ?? false
+                $0.artist = track?.artist ?? ""
+                $0.title = track?.title ?? ""
+            }
+        }
+        language.start()
+        volume.start()
+        spotify.start()
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            self?.sender.heartbeat()
+        }
+    }
+
+    private func updateInfo(_ change: (inout DisplayInfo) -> Void) {
+        change(&info)
+        sender.update(info)
     }
 
     var layerName: String? { report.map { layerNames.name(for: $0.highestLayer) } }
