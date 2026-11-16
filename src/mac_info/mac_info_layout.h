@@ -8,8 +8,10 @@
  */
 #pragma once
 
-/* 4: artist, title, volume, language. 3: the language shares the volume row. */
-#define MAC_INFO_ROWS 4
+/* 4: artist, title, volume, language. 3: the language shares the volume row. Default is 3: four rows
+ * (y=20..56) cover the module's modifiers and layer name, and even three rows (y=20..47) cover its
+ * HID indicator label (CLCK/NLCK/SLCK, about y=37..45) while the Mac app is running. */
+#define MAC_INFO_ROWS 3
 
 #define MAC_INFO_TOP_Y 20
 #define MAC_INFO_ROW_H 9
@@ -27,5 +29,5 @@
 #define MAC_INFO_BAR_X 30
 #define MAC_INFO_BAR_W 30
 #define MAC_INFO_PERCENT_X 64
-#define MAC_INFO_LANG_X 108
+#define MAC_INFO_LANG_X 101
 #endif

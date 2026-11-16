@@ -34,10 +34,14 @@ if args.first == "show" {
     reader.onConnectionChange = { _, connected in
         guard connected else { return }
         var failures = 0
-        for _ in 0..<repeats {
-            let reports = [DisplayProtocol.stateReport(info)]
-                + DisplayProtocol.textReports(field: .artist, text: info.artist)
-                + DisplayProtocol.textReports(field: .title, text: info.title)
+        for iteration in 1...repeats {
+            // Each burst iteration carries its own number in the title, so the screen shows which
+            // iteration arrived last (identical repeats would hide dropped reports).
+            var current = info
+            if repeats > 1 { current.title += " #\(iteration)/\(repeats)" }
+            let reports = [DisplayProtocol.stateReport(current)]
+                + DisplayProtocol.textReports(field: .artist, text: current.artist)
+                + DisplayProtocol.textReports(field: .title, text: current.title)
             for report in reports where !reader.write(report) { failures += 1 }
         }
         print("sent \(repeats) x display update (\(failures) failed writes)")

@@ -97,3 +97,20 @@ enum mac_info_result mac_info_proto_feed(struct mac_info_state *st, const uint8_
         return MAC_INFO_IGNORED;
     }
 }
+
+size_t mac_info_format_title(char *out, size_t out_size, bool playing, const char *title) {
+    if (out_size == 0) {
+        return 0;
+    }
+
+    size_t n = 0;
+    const char *prefix = playing ? "> " : "";
+    for (; *prefix && n + 1 < out_size; prefix++) {
+        out[n++] = *prefix;
+    }
+    for (; *title && n + 1 < out_size; title++) {
+        out[n++] = *title;
+    }
+    out[n] = '\0';
+    return n;
+}

@@ -116,8 +116,9 @@ void mac_info_panel_update(void) {
 
     if (st->track_valid) {
         lv_label_set_text(artist_label, st->artist);
-        snprintf(text, sizeof(text), "%s%s", st->playing ? "> " : "", st->title);
-        lv_label_set_text(title_label, text);
+        char title_text[MAC_INFO_MAX_TEXT + 3];
+        mac_info_format_title(title_text, sizeof(title_text), st->playing, st->title);
+        lv_label_set_text(title_label, title_text);
     } else {
         lv_label_set_text(artist_label, "");
         lv_label_set_text(title_label, "");

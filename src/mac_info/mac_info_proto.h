@@ -44,3 +44,8 @@ struct mac_info_state {
 
 /* Feeds one 32-byte report. Text is only committed to artist/title once all its chunks arrived. */
 enum mac_info_result mac_info_proto_feed(struct mac_info_state *st, const uint8_t *report, size_t len);
+
+/* Writes the title row text into `out` ("> " prefix while playing), truncating to fit `out_size`
+ * (including the NUL). Returns the number of characters written. A buffer of
+ * MAC_INFO_MAX_TEXT + 3 bytes always holds the full title. */
+size_t mac_info_format_title(char *out, size_t out_size, bool playing, const char *title);

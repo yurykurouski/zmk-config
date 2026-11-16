@@ -137,6 +137,29 @@ static void test_bad_field_and_overlong_chunk_are_ignored(void) {
     assert(mac_info_proto_feed(&st, r, REPORT_SIZE) == MAC_INFO_IGNORED);
 }
 
+static void test_title_row_keeps_all_64_characters(void) {
+    char title[MAC_INFO_MAX_TEXT + 1];
+    char out[MAC_INFO_MAX_TEXT + 3];
+    for (int i = 0; i < MAC_INFO_MAX_TEXT; i++) {
+        title[i] = 'a' + (i % 26);
+    }
+    title[MAC_INFO_MAX_TEXT] = '\0';
+
+    assert(mac_info_format_title(out, sizeof(out), false, title) == 64);
+    assert(strcmp(out, title) == 0);
+
+    assert(mac_info_format_title(out, sizeof(out), true, title) == 66);
+    assert(strncmp(out, "> ", 2) == 0 && strcmp(out + 2, title) == 0);
+}
+
+static void test_title_row_truncates_safely_into_a_small_buffer(void) {
+    char out[6];
+
+    assert(mac_info_format_title(out, sizeof(out), true, "abcdefgh") == 5);
+    assert(strcmp(out, "> abc") == 0);
+    assert(mac_info_format_title(out, 0, true, "abc") == 0);
+}
+
 int main(void) {
     test_state_decode();
     test_single_chunk_title();
@@ -148,6 +171,8 @@ int main(void) {
     test_non_printable_bytes_become_question_marks();
     test_request_and_unknown_types_are_ignored();
     test_bad_field_and_overlong_chunk_are_ignored();
+    test_title_row_keeps_all_64_characters();
+    test_title_row_truncates_safely_into_a_small_buffer();
     puts("all mac_info_proto tests passed");
     return 0;
 }

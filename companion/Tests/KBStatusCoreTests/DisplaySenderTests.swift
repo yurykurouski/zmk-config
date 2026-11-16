@@ -118,4 +118,41 @@ final class DisplaySenderTests: XCTestCase {
         XCTAssertEqual(retried.map { Int($0[3]) }, [0, 27, 54])
         XCTAssertFalse(written.contains { isState($0) }, "state was already delivered")
     }
+
+    func testHeartbeatRetriesTextThatFailedEarlier() {
+        var failedOnce = false
+        let sender = DisplaySender { [unowned self] report in
+            self.written.append(report)
+            if report[0] == 0x02, report[1] == 0, !failedOnce {
+                failedOnce = true
+                return false
+            }
+            return true
+        }
+        sender.update(base)
+        written = []
+        sender.heartbeat()
+        XCTAssertEqual(written.filter { isState($0) }.count, 1)
+        XCTAssertEqual(written.filter { isText($0, field: 0) }.count, 1, "the failed artist text is retried")
+        XCTAssertEqual(written.filter { isText($0, field: 1) }.count, 0, "the delivered title is not resent")
+    }
+
+    func testHeartbeatRefreshesBothTextFieldsPeriodically() {
+        let sender = makeSender()
+        sender.update(base)
+        for _ in 1..<DisplaySender.textRefreshInterval {
+            written = []
+            sender.heartbeat()
+            XCTAssertEqual(written.count, 1, "only a state report between refreshes")
+        }
+        written = []
+        sender.heartbeat()
+        XCTAssertEqual(written.filter { isState($0) }.count, 1)
+        XCTAssertEqual(written.filter { isText($0, field: 0) }.count, 1)
+        XCTAssertEqual(written.filter { isText($0, field: 1) }.count, 1)
+
+        written = []
+        sender.heartbeat()
+        XCTAssertEqual(written.count, 1, "the cycle starts over")
+    }
 }

@@ -8,6 +8,13 @@ final class TransliteratorTests: XCTestCase {
         XCTAssertEqual(Transliterator.ascii("Ёж"), "Yozh")
     }
 
+    func testBelarusianAndUkrainianLettersAreTransliterated() {
+        XCTAssertEqual(Transliterator.ascii("Ляпіс Трубяцкой"), "Lyapis Trubyatskoy")
+        XCTAssertEqual(Transliterator.ascii("Обійми"), "Obiymi")
+        XCTAssertEqual(Transliterator.ascii("ўсё"), "usyo")
+        XCTAssertEqual(Transliterator.ascii("Їжак Ґава Єва"), "Yizhak Gava Yeva")
+    }
+
     func testDiacriticsAreStripped() {
         XCTAssertEqual(Transliterator.ascii("Café Münster"), "Cafe Munster")
     }

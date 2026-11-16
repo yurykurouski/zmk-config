@@ -22,7 +22,12 @@ public final class DisplaySender {
         }
     }
 
+    /// Every this many heartbeats (30 s at the app's 5 s period) both text fields are sent again, so a
+    /// chunk the dongle dropped without the Mac noticing is repaired.
+    public static let textRefreshInterval = 6
+
     private let write: ([UInt8]) -> Bool
+    private var heartbeatsSinceTextRefresh = 0
     private var latest: DisplayInfo?
     private var sentState: StateFields?
     private var sentArtist: String?
@@ -38,10 +43,18 @@ public final class DisplaySender {
         flush()
     }
 
-    /// Always sends one state report so the dongle knows the Mac is still there.
+    /// Sends one state report so the dongle knows the Mac is still there, retries any text whose
+    /// write failed, and every `textRefreshInterval` calls resends both text fields.
     public func heartbeat() {
         guard let info = latest else { return }
+        heartbeatsSinceTextRefresh += 1
+        if heartbeatsSinceTextRefresh >= Self.textRefreshInterval {
+            heartbeatsSinceTextRefresh = 0
+            sentArtist = nil
+            sentTitle = nil
+        }
         sendState(info)
+        flushText(info)
     }
 
     /// Sends everything again (use when the dongle reattaches).
@@ -56,6 +69,10 @@ public final class DisplaySender {
     private func flush() {
         guard let info = latest else { return }
         if sentState != StateFields(info) { sendState(info) }
+        flushText(info)
+    }
+
+    private func flushText(_ info: DisplayInfo) {
         if sentArtist != info.artist { sendText(.artist, info.artist) }
         if sentTitle != info.title { sendText(.title, info.title) }
     }
