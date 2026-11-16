@@ -10,6 +10,9 @@ if(CONFIG_RAW_HID)
 endif()
 # Mac info panel receive path: needs raw HID (central only) and the display work queue.
 if(CONFIG_RAW_HID AND CONFIG_ZMK_DISPLAY)
-  zephyr_library_sources(src/mac_info/mac_info.c src/mac_info/mac_info_proto.c)
+  zephyr_library_sources(src/mac_info/mac_info.c src/mac_info/mac_info_proto.c
+                         src/mac_info/mac_info_panel.c)
+  zephyr_library_include_directories(${ZEPHYR_LVGL_MODULE_DIR})
+  zephyr_library_include_directories(${ZEPHYR_BASE}/lib/gui/lvgl/)
 endif()
 zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)

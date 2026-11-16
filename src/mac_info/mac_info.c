@@ -17,6 +17,7 @@
 #include <zmk/event_manager.h>
 
 #include "mac_info.h"
+#include "mac_info_panel.h"
 #include "mac_info_proto.h"
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -35,9 +36,6 @@ const struct mac_info_state *mac_info_get(void) { return &state; }
 
 int64_t mac_info_last_state_ms(void) { return last_state_ms; }
 
-/* Overridden by the panel (mac_info_panel.c) when it is built. */
-__weak void mac_info_changed(void) {}
-
 static void process_handler(struct k_work *work) {
     uint8_t report[REPORT_SIZE];
     bool changed = false;
@@ -54,7 +52,7 @@ static void process_handler(struct k_work *work) {
     }
 
     if (changed) {
-        mac_info_changed();
+        mac_info_panel_update();
     }
 }
 

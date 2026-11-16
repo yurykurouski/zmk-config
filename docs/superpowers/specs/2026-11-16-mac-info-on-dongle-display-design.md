@@ -1,6 +1,6 @@
 # Mac info on the dongle display — design
 
-Date: 2026-11-16. Status: draft for approval.
+Date: 2026-11-16. Status: approved; implemented, pending hardware verification (panel layout fit, Spotify notification payload, burst test).
 
 ## Intent
 
