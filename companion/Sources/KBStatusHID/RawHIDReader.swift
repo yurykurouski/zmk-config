@@ -17,6 +17,7 @@ public final class RawHIDReader {
     private let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
     /// Input report buffers must outlive the callbacks, so keep one per attached device.
     private var buffers: [UnsafeMutableRawPointer: UnsafeMutablePointer<UInt8>] = [:]
+    private var devices: [UnsafeMutableRawPointer: IOHIDDevice] = [:]
 
     public init() {}
 
@@ -47,10 +48,28 @@ public final class RawHIDReader {
         return nil
     }
 
+    /// Writes one output report (report ID 0) to every attached device. Returns false if no device is
+    /// attached or any write fails. Call on the main thread, like every other method here.
+    @discardableResult
+    public func write(_ report: [UInt8]) -> Bool {
+        guard !devices.isEmpty else { return false }
+        var allSucceeded = true
+        for device in devices.values where !Self.send(report, to: device) {
+            allSucceeded = false
+        }
+        return allSucceeded
+    }
+
+    @discardableResult
+    private static func send(_ report: [UInt8], to device: IOHIDDevice) -> Bool {
+        IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, 0, report, report.count) == kIOReturnSuccess
+    }
+
     private func attached(_ device: IOHIDDevice) {
         let key = Unmanaged.passUnretained(device).toOpaque()
         let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: RawHID.reportSize)
         buffers[key] = buffer
+        devices[key] = device
         deviceCount += 1
 
         let context = Unmanaged.passUnretained(self).toOpaque()
@@ -59,8 +78,8 @@ public final class RawHIDReader {
             Unmanaged<RawHIDReader>.fromOpaque(context!).takeUnretainedValue().received(bytes)
         }, context)
 
-        let request = [UInt8](repeating: 0, count: RawHID.reportSize)
-        IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, 0, request, request.count)
+        // An all-zero report (type 0x00) asks the dongle for its current state.
+        Self.send([UInt8](repeating: 0, count: RawHID.reportSize), to: device)
 
         onConnectionChange?(Self.name(of: device), true)
     }
@@ -68,6 +87,7 @@ public final class RawHIDReader {
     private func detached(_ device: IOHIDDevice) {
         let key = Unmanaged.passUnretained(device).toOpaque()
         buffers.removeValue(forKey: key)?.deallocate()
+        devices.removeValue(forKey: key)
         deviceCount = max(0, deviceCount - 1)
         onConnectionChange?(Self.name(of: device), false)
     }
