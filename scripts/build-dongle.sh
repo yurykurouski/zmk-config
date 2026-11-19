@@ -16,7 +16,7 @@ status=0
 docker run --rm -v "$(pwd):/workspace" -w /workspace zmkfirmware/zmk-build-arm:stable /bin/bash -c "
   set -e
   git config --global --add safe.directory '*'
-  west update >/dev/null 2>&1
+  west update >/tmp/west_update.log 2>&1 || { echo 'west update failed:'; tail -10 /tmp/west_update.log; exit 1; }
   mkdir -p /tmp/mod/zephyr
   cp -r CMakeLists.txt boards dts src /tmp/mod/
   cp zephyr/module.yml /tmp/mod/zephyr/
