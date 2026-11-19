@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * Draws the Mac info panel (artist, title, volume bar, language) on lv_layer_top(), above the display
+ * Draws the Mac info panel (volume bar, volume, language) on lv_layer_top(), above the display
  * module's own screen. Everything here runs on the display work queue, the same thread that runs LVGL.
  */
 
@@ -19,14 +19,9 @@
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
-#define ROW_Y(row) ((row) * MAC_INFO_ROW_H)
 #define BAR_H 7
-#define LABEL_CHARS 40
 
 static lv_obj_t *panel;
-static lv_obj_t *artist_label;
-static lv_obj_t *title_label;
-static lv_obj_t *volume_caption;
 static lv_obj_t *bar_fill;
 static lv_obj_t *percent_label;
 static lv_obj_t *language_label;
@@ -34,18 +29,15 @@ static lv_obj_t *language_label;
 static void stale_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(stale_work, stale_handler);
 
-static lv_obj_t *make_label(lv_obj_t *parent, int x, int y, int width) {
-    lv_obj_t *label = lv_label_create(parent);
-    lv_obj_set_pos(label, x, y);
-    lv_obj_set_width(label, width);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    return label;
-}
-
 static void create_panel(void) {
-    panel = lv_obj_create(lv_layer_top());
+    lv_obj_t *top = lv_layer_top();
+    if (!top) {
+        return;
+    }
+
+    panel = lv_obj_create(top);
     lv_obj_set_pos(panel, 0, MAC_INFO_TOP_Y);
-    lv_obj_set_size(panel, MAC_INFO_PANEL_W, MAC_INFO_ROWS * MAC_INFO_ROW_H);
+    lv_obj_set_size(panel, MAC_INFO_PANEL_W, MAC_INFO_ROW_H);
     lv_obj_clear_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_color(panel, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(panel, LV_OPA_COVER, 0);
@@ -56,15 +48,12 @@ static void create_panel(void) {
     lv_obj_set_style_text_font(panel, &lv_font_unscii_8, 0);
     lv_obj_set_style_text_letter_space(panel, 1, 0);
 
-    artist_label = make_label(panel, 0, ROW_Y(0), MAC_INFO_PANEL_W);
-    title_label = make_label(panel, 0, ROW_Y(1), MAC_INFO_PANEL_W);
-
-    volume_caption = lv_label_create(panel);
-    lv_obj_set_pos(volume_caption, 0, ROW_Y(2));
-    lv_label_set_text(volume_caption, "VOL");
+    lv_obj_t *caption = lv_label_create(panel);
+    lv_obj_set_pos(caption, 0, 0);
+    lv_label_set_text(caption, "VOL");
 
     lv_obj_t *frame = lv_obj_create(panel);
-    lv_obj_set_pos(frame, MAC_INFO_BAR_X, ROW_Y(2) + 1);
+    lv_obj_set_pos(frame, MAC_INFO_BAR_X, 1);
     lv_obj_set_size(frame, MAC_INFO_BAR_W, BAR_H);
     lv_obj_clear_flag(frame, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_opa(frame, LV_OPA_TRANSP, 0);
@@ -84,14 +73,10 @@ static void create_panel(void) {
     lv_obj_set_style_pad_all(bar_fill, 0, 0);
 
     percent_label = lv_label_create(panel);
-    lv_obj_set_pos(percent_label, MAC_INFO_PERCENT_X, ROW_Y(2));
+    lv_obj_set_pos(percent_label, MAC_INFO_PERCENT_X, 0);
 
     language_label = lv_label_create(panel);
-#if MAC_INFO_ROWS == 4
-    lv_obj_set_pos(language_label, 0, ROW_Y(MAC_INFO_LANG_ROW));
-#else
-    lv_obj_set_pos(language_label, MAC_INFO_LANG_X, ROW_Y(2));
-#endif
+    lv_obj_set_pos(language_label, MAC_INFO_LANG_X, 0);
 }
 
 static void stale_handler(struct k_work *work) {
@@ -110,21 +95,14 @@ void mac_info_panel_update(void) {
 
     if (!panel) {
         create_panel();
+        if (!panel) {
+            return;
+        }
     }
 
-    char text[LABEL_CHARS + 1];
-
-    if (st->track_valid) {
-        lv_label_set_text(artist_label, st->artist);
-        char title_text[MAC_INFO_MAX_TEXT + 3];
-        mac_info_format_title(title_text, sizeof(title_text), st->playing, st->title);
-        lv_label_set_text(title_label, title_text);
-    } else {
-        lv_label_set_text(artist_label, "");
-        lv_label_set_text(title_label, "");
-    }
-
+    char text[8];
     int inner_w = MAC_INFO_BAR_W - 2;
+
     if (!st->volume_available) {
         lv_obj_set_width(bar_fill, 0);
         lv_label_set_text(percent_label, "n/a");
@@ -136,13 +114,7 @@ void mac_info_panel_update(void) {
         snprintf(text, sizeof(text), "%u%%", st->volume);
         lv_label_set_text(percent_label, text);
     }
-
-#if MAC_INFO_ROWS == 4
-    snprintf(text, sizeof(text), "LANG %s", st->language);
-#else
-    snprintf(text, sizeof(text), "%s", st->language);
-#endif
-    lv_label_set_text(language_label, st->language[0] ? text : "");
+    lv_label_set_text(language_label, st->language);
 
     lv_obj_clear_flag(panel, LV_OBJ_FLAG_HIDDEN);
 

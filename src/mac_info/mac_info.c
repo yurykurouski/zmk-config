@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * Receives the Mac -> dongle display reports (zmk-raw-hid). The HID callback runs in the USB thread
+ * Receives the Mac -> dongle display report (zmk-raw-hid). The HID callback runs in the USB thread
  * and its buffer is only valid during the callback, so the listener copies each report into a queue
  * and a work item on the display work queue parses it. Parsing and drawing share that one thread,
  * so the state needs no locking.
@@ -44,10 +44,7 @@ static void process_handler(struct k_work *work) {
         enum mac_info_result result = mac_info_proto_feed(&state, report, sizeof(report));
         if (result == MAC_INFO_STATE_UPDATED) {
             last_state_ms = k_uptime_get();
-        }
-        if (result != MAC_INFO_IGNORED) {
             changed = true;
-            LOG_DBG("mac_info: %s updated", result == MAC_INFO_STATE_UPDATED ? "state" : "text");
         }
     }
 
@@ -64,8 +61,8 @@ static int mac_info_listener(const zmk_event_t *eh) {
         return ZMK_EV_EVENT_BUBBLE;
     }
 
-    /* Type 0x00 is the status request handled by hid_status; only 0x01/0x02 belong to us. */
-    if (event->data[0] != 0x01 && event->data[0] != 0x02) {
+    /* Type 0x00 is the status request handled by hid_status; only 0x01 belongs to us. */
+    if (event->data[0] != 0x01) {
         return ZMK_EV_EVENT_BUBBLE;
     }
 
