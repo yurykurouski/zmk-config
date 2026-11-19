@@ -3,8 +3,8 @@ import KBStatusCore
 import KBStatusHID
 
 /// kbstatus                 print every status report the dongle sends (add --hex for raw bytes)
-/// kbstatus show [options]  push one info state + artist/title to the dongle display and exit
-///   --artist A --title T --volume N --lang XX --mute --playing --burst N
+/// kbstatus show [options]  push one info state (volume, mute, language) to the dongle display and exit
+///   --volume N --lang XX --mute --no-volume
 setvbuf(stdout, nil, _IOLBF, 0)
 
 let args = Array(CommandLine.arguments.dropFirst())
@@ -17,35 +17,18 @@ func option(_ name: String) -> String? {
 let reader = RawHIDReader()
 
 if args.first == "show" {
-    let artist = option("--artist") ?? ""
-    let title = option("--title") ?? ""
     let info = DisplayInfo(
         volume: Int(option("--volume") ?? "") ?? 0,
         muted: args.contains("--mute"),
-        volumeAvailable: true,
-        playing: args.contains("--playing"),
-        trackValid: !artist.isEmpty || !title.isEmpty,
-        language: option("--lang") ?? "",
-        artist: artist,
-        title: title
+        volumeAvailable: !args.contains("--no-volume"),
+        language: option("--lang") ?? ""
     )
-    let repeats = max(1, Int(option("--burst") ?? "") ?? 1)
 
     reader.onConnectionChange = { _, connected in
         guard connected else { return }
-        var failures = 0
-        for iteration in 1...repeats {
-            // Each burst iteration carries its own number in the title, so the screen shows which
-            // iteration arrived last (identical repeats would hide dropped reports).
-            var current = info
-            if repeats > 1 { current.title += " #\(iteration)/\(repeats)" }
-            let reports = [DisplayProtocol.stateReport(current)]
-                + DisplayProtocol.textReports(field: .artist, text: current.artist)
-                + DisplayProtocol.textReports(field: .title, text: current.title)
-            for report in reports where !reader.write(report) { failures += 1 }
-        }
-        print("sent \(repeats) x display update (\(failures) failed writes)")
-        exit(failures == 0 ? 0 : 1)
+        let ok = reader.write(DisplayProtocol.stateReport(info))
+        print(ok ? "sent display state" : "write failed")
+        exit(ok ? 0 : 1)
     }
     if let error = reader.start() {
         fputs(error + "\n", stderr)

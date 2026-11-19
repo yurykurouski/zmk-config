@@ -1,6 +1,16 @@
 # Mac info on the dongle display — design
 
-Date: 2026-11-16. Status: approved; implemented, pending hardware verification (panel layout fit, Spotify notification payload, burst test).
+Date: 2026-11-16. Status: approved; implemented; track feature removed 2026-11-19; pending final hardware verification.
+
+> **Update 2026-11-19 (owner request): Spotify removed.** The probe confirmed Spotify's notification carries
+> the track, but the artist/title rows took too much of the 128x64 screen, so the track feature was dropped.
+> What remains is **volume (bar, percent, MUTE / n/a) and keyboard-layout language** in a **single row**
+> (y=20), which no longer covers the HID indicator label. Removed: the `0x02` text-chunk message, artist and
+> title fields, `SpotifyMonitor`/`SpotifyTrack`, the Transliterator, the Automation permission and
+> `NSAppleEventsUsageDescription`, the title formatting helper, and the 4-/3-row layouts. The `0x01` state
+> report keeps its layout; flag bits 2-3 (formerly playing / track valid) are reserved and sent as 0.
+> Sections below that mention tracks, text chunks, Spotify or multiple rows describe the original design and
+> are superseded by this note; the removed code is in git history (commit 74e7c6d).
 
 ## Intent
 
