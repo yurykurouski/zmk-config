@@ -17,7 +17,7 @@ struct MenuBarLabel: View {
 
     private var icon: String {
         if status.needsAttention { return "exclamationmark.triangle.fill" }
-        return batteryLow ? "keyboard.badge.exclamationmark" : "keyboard"
+        return batteryLow ? "battery.25" : "keyboard"
     }
 
     private var text: String {
