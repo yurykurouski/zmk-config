@@ -4,3 +4,7 @@
 zephyr/**
 build/**
 artifacts/**
+
+companion/.build/
+companion/build/
+.superpowers/
