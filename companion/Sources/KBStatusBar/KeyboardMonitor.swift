@@ -16,6 +16,8 @@ final class KeyboardMonitor: ObservableObject {
     private let language = LanguageMonitor()
     private let volume = VolumeMonitor()
     private var heartbeat: Timer?
+    /// Held for the app's lifetime: App Nap would delay the heartbeat past the dongle's 15 s timeout.
+    private var activity: NSObjectProtocol?
     private var tracker = LowBatteryTracker()
     /// UNUserNotificationCenter crashes without an app bundle (e.g. under `swift run`).
     private let canNotify = Bundle.main.bundleIdentifier != nil
@@ -56,9 +58,14 @@ final class KeyboardMonitor: ObservableObject {
         }
         language.start()
         volume.start()
-        heartbeat = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            self?.sender.heartbeat()
-        }
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep,
+            reason: "Keeping the keyboard dongle's info panel up to date"
+        )
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.sender.heartbeat() }
+        // .common, not .default: the default mode is paused while the menu is open.
+        RunLoop.main.add(timer, forMode: .common)
+        heartbeat = timer
     }
 
     private func updateInfo(_ change: (inout DisplayInfo) -> Void) {

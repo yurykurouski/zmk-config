@@ -3,8 +3,8 @@ import IOKit.hid
 import KBStatusCore
 
 /// Finds the dongle's Raw HID interface (usage page 0xFF60) and delivers decoded status reports.
-/// All callbacks run on the main run loop. The dongle replies to any report written to it with its
-/// current state, so one is requested on every attach.
+/// All callbacks run on the main run loop. The dongle replies to an all-zero report with its
+/// current state, so one is sent on every attach.
 public final class RawHIDReader {
     public var onReport: ((StatusReport) -> Void)?
     /// Raw bytes of every report, before decoding (for debugging).

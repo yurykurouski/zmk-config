@@ -25,6 +25,7 @@ public final class VolumeMonitor {
     }
 
     private var listeners: [Listener] = []
+    private var currentDevice: AudioObjectID?
     private var last: VolumeState?
 
     public init() {}
@@ -44,13 +45,19 @@ public final class VolumeMonitor {
             AudioObjectRemovePropertyListenerBlock(listener.object, &address, .main, listener.block)
         }
         listeners = []
+        currentDevice = Self.defaultOutputDevice()
 
-        guard let device = Self.defaultOutputDevice() else {
+        guard let device = currentDevice else {
             publish(VolumeState(volume: 0, muted: false, available: false))
             return
         }
 
-        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.publishCurrent(device) }
+        // Removal above is not guaranteed to take effect (Swift may bridge the closure to a new block, which
+        // CoreAudio does not recognise), so ignore calls from a device that is no longer the output.
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            guard let self, self.currentDevice == device else { return }
+            self.publishCurrent(device)
+        }
         for element in [kAudioObjectPropertyElementMain, 1, 2] {
             for selector in [kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyMute] {
                 var address = Self.address(selector, scope: kAudioDevicePropertyScopeOutput, element: element)

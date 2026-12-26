@@ -2,8 +2,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Pushes keyboard status to the host over the Raw HID interface (zmk-raw-hid). A report is sent
- * whenever the active layers, a battery level or the WPM change, and in reply to any report the
- * host writes to the device (so a companion app that starts later can ask for the current state).
+ * whenever the active layers, a battery level or the WPM change, and in reply to a host report whose
+ * first byte is 0x00 (so a companion app that starts later can ask for the current state).
  *
  * Report layout (CONFIG_RAW_HID_REPORT_SIZE bytes, unused bytes are zero):
  *
