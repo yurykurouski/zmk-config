@@ -12,7 +12,7 @@ final class KeyboardMonitor: ObservableObject {
     let layerNames = LayerNames.load()
     private let reader: RawHIDReader
     private let sender: DisplaySender
-    private var info = DisplayInfo()
+    @Published private(set) var info = DisplayInfo()
     private let language = LanguageMonitor()
     private let volume = VolumeMonitor()
     private var heartbeat: Timer?
@@ -63,7 +63,7 @@ final class KeyboardMonitor: ObservableObject {
             reason: "Keeping the keyboard dongle's info panel up to date"
         )
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.sender.heartbeat() }
-        // .common, not .default: the default mode is paused while the menu is open.
+        // .common, not .default: the default mode is paused while a menu or control is being tracked.
         RunLoop.main.add(timer, forMode: .common)
         heartbeat = timer
     }
@@ -71,6 +71,10 @@ final class KeyboardMonitor: ObservableObject {
     private func updateInfo(_ change: (inout DisplayInfo) -> Void) {
         change(&info)
         sender.update(info)
+    }
+
+    var status: ConnectionStatus {
+        ConnectionStatus(errorMessage: errorMessage, attached: connected, hasReport: report != nil)
     }
 
     var layerName: String? { report.map { layerNames.name(for: $0.highestLayer) } }
