@@ -2,6 +2,10 @@ import Foundation
 
 /// Raw HID identifiers the dongle firmware exposes (CONFIG_RAW_HID_USAGE_PAGE / CONFIG_RAW_HID_USAGE).
 public enum RawHID {
+    /// ZMK's default USB and Bluetooth IDs. QMK keyboards expose the same usage page and usage, so without
+    /// these the app would take one for the dongle.
+    public static let vendorID = 0x1D50
+    public static let productID = 0x615E
     public static let usagePage = 0xFF60
     public static let usage = 0x61
     public static let reportSize = 32

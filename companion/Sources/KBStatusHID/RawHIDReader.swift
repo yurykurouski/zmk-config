@@ -2,7 +2,7 @@ import Foundation
 import IOKit.hid
 import KBStatusCore
 
-/// Finds the dongle's Raw HID interface (usage page 0xFF60) and delivers decoded status reports.
+/// Finds the dongle's Raw HID interface (ZMK's IDs, usage page 0xFF60) and delivers decoded status reports.
 /// All callbacks run on the main run loop. The dongle replies to an all-zero report with its
 /// current state, so one is sent on every attach.
 public final class RawHIDReader {
@@ -26,6 +26,8 @@ public final class RawHIDReader {
     @discardableResult
     public func start() -> String? {
         let matching: [String: Any] = [
+            kIOHIDVendorIDKey: RawHID.vendorID,
+            kIOHIDProductIDKey: RawHID.productID,
             kIOHIDDeviceUsagePageKey: RawHID.usagePage,
             kIOHIDDeviceUsageKey: RawHID.usage,
         ]
